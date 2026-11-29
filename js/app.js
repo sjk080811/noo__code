@@ -11,6 +11,7 @@ const ICON_PATHS = {
   home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 9.5V20h12V9.5"/>',
   phone: '<path d="M6 3h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3c0 1-1 2-2 2C11 20 4 13 4 5c0-1 1-2 2-2z"/>',
   bell: '<path d="M18 16V11a6 6 0 0 0-12 0v5l-2 3h16l-2-3z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  back: '<path d="M15 5 8 12l7 7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>',
   star: '<path d="M12 3 14.5 9 21 9.8 16 14 17.5 21 12 17.3 6.5 21 8 14 3 9.8 9.5 9z"/>',
   award: '<circle cx="12" cy="8" r="5"/><path d="M9 12 7 21l5-3 5 3-2-9"/>',
@@ -55,6 +56,15 @@ const APP = { state: loadState() };
 APP.history = [];
 function saveState() { localStorage.setItem('dlc_state', JSON.stringify(APP.state)); }
 function resetDemo() { localStorage.removeItem('dlc_state'); location.reload(); }
+function logout() {
+  localStorage.removeItem('dlc_state');
+  APP.state = defaultState();
+  APP.history = [];
+  applyFontScale();
+  CURRENT = 'A-02';
+  render();
+  toast('로그아웃했어요');
+}
 
 function applyFontScale() {
   document.documentElement.style.setProperty('--font-scale', FONT_SCALES[APP.state.fontStep] || 1);
@@ -92,7 +102,7 @@ function render() {
 
 function buildTopbar(screen) {
   const bar = el(`<div class="topbar">
-    <button class="back">${APP.history.length ? '←' : ''}</button>
+    <button class="back">${APP.history.length ? icon('back', { size: 20 }) : ''}</button>
     <div class="title-block"><strong>${screen.title}</strong><div class="screen-id">${CURRENT}</div></div>
     <span class="tag" style="background:var(--cat-${screen.cat})">${CAT_LABEL[screen.cat] || ''}</span>
   </div>`);
@@ -645,9 +655,9 @@ function renderY01(content) {
     const b = el(`<button>${label}</button>`); b.onclick = () => go(to);
     content.appendChild(b);
   });
-  const logout = el('<button>로그아웃 (데모)</button>');
-  logout.onclick = () => toast('로그아웃은 데모에서 동작하지 않아요');
-  content.appendChild(logout);
+  const logoutBtn = el('<button>로그아웃</button>');
+  logoutBtn.onclick = () => logout();
+  content.appendChild(logoutBtn);
 }
 function renderY02(content) {
   const list = APP.state.myClasses;
