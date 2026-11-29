@@ -93,7 +93,7 @@ function render() {
 function buildTopbar(screen) {
   const bar = el(`<div class="topbar">
     <button class="back">${APP.history.length ? '←' : ''}</button>
-    <div><strong>${screen.title}</strong><div class="screen-id">${CURRENT}</div></div>
+    <div class="title-block"><strong>${screen.title}</strong><div class="screen-id">${CURRENT}</div></div>
     <span class="tag" style="background:var(--cat-${screen.cat})">${CAT_LABEL[screen.cat] || ''}</span>
   </div>`);
   $('.back', bar).onclick = () => { if (APP.history.length) goBack(); };
@@ -176,7 +176,7 @@ function activeClass() {
 function renderA04(content) {
   content.appendChild(el('<div class="sub">이름 · 출생연도 · 지역</div>'));
   const wrap = el(`<div>
-    <label>이름</label><input id="fName" placeholder="예: 김정자">
+    <label>이름</label><input id="fName" placeholder="예: 홍길동">
     <label>출생연도</label><input id="fYear" type="number" placeholder="예: 1958">
     <label>지역</label>
     <select id="fRegion"><option value="">선택해 주세요</option>${REGIONS.map(r => `<option>${r}</option>`).join('')}</select>
@@ -403,7 +403,7 @@ function renderG01(content) {
   APP.state.giftDraft = APP.state.giftDraft || {};
   const d = APP.state.giftDraft;
   content.appendChild(el('<label>받는 분 이름</label>'));
-  const name = el(`<input placeholder="예: 김정자" value="${d.name || ''}">`);
+  const name = el(`<input placeholder="예: 홍길동" value="${d.name || ''}">`);
   content.appendChild(name);
   content.appendChild(el('<label>받는 분 휴대폰 번호</label>'));
   const phone = el(`<input placeholder="010-0000-0000" value="${d.phone || ''}">`);
