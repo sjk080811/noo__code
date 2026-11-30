@@ -49,7 +49,7 @@ function defaultState() {
       sent: [],
       received: [{ id: 'g1', from: '따님 김지은', courseId: 'group', courseName: '소그룹 코칭', message: '엄마, 키오스크 무서워하지 마시고 같이 배워봐요!', status: '대기중', expiresLabel: '유효기간 30일' }]
     },
-    notifications: [{ id: 'n1', text: '디지털 생활 코칭에 오신 것을 환영해요!', time: '방금' }]
+    notifications: [{ id: 'n1', text: '디지털 생활 코칭에 오신 것을 환영해요!', time: '방금', read: false }]
   };
 }
 function loadState() {
@@ -78,7 +78,7 @@ function applyFontScale() {
   document.documentElement.style.setProperty('--font-scale', FONT_SCALES[APP.state.fontStep] || 1);
 }
 function pushNotif(text) {
-  APP.state.notifications.unshift({ id: 'n' + Date.now(), text, time: '방금' });
+  APP.state.notifications.unshift({ id: 'n' + Date.now(), text, time: '방금', read: false });
   saveState();
 }
 
@@ -119,18 +119,16 @@ function buildTopbar(screen) {
 }
 
 function buildNavbar() {
-  const n = APP.state.notifications.length;
+  const n = APP.state.notifications.filter(x => !x.read).length;
   const bar = el(`<div class="navbar">
     <button id="nvHome"><span class="ic">${icon('home')}</span>홈</button>
     <button id="nvClass"><span class="ic">${icon('book')}</span>내수업</button>
-    <button id="nvQA"><span class="ic">${icon('chat')}</span>질문방</button>
-    <button id="nvCall"><span class="ic">${icon('phone')}</span>도움전화</button>
+    <button id="nvCall"><span class="ic">${icon('phone')}</span>도움</button>
     <button id="nvNotif" class="${n ? 'notif-dot' : ''}" data-count="${n}"><span class="ic">${icon('bell')}</span>알림함</button>
     <button id="nvMy"><span class="ic">${icon('user')}</span>마이페이지</button>
   </div>`);
   $('#nvHome', bar).onclick = () => go('H-01');
   $('#nvClass', bar).onclick = () => go('M-01');
-  $('#nvQA', bar).onclick = () => go('M-10');
   $('#nvCall', bar).onclick = () => go('S-02');
   $('#nvNotif', bar).onclick = () => go('S-03');
   $('#nvMy', bar).onclick = () => go('Y-01');
@@ -736,6 +734,10 @@ function renderS03(content) {
   const list = APP.state.notifications;
   if (!list.length) content.appendChild(el('<p>새 알림이 없어요.</p>'));
   list.forEach(n => content.appendChild(el(`<div class="list-item"><span>${n.text}</span><span class="badge">${n.time}</span></div>`)));
+  if (list.some(n => !n.read)) {
+    list.forEach(n => { n.read = true; });
+    saveState();
+  }
 }
 
 // ===== 부팅 =====

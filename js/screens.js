@@ -48,6 +48,6 @@ const SCREENS = {
   'Y-06': { cat: 'y', title: '내 기록 보관', sub: '수료증 등 모아보기', custom: 'renderY06' },
 
   'S-01': { cat: 's', title: '글씨 크기 조절', sub: 'A+ 버튼 · 3단계', custom: 'renderFontPicker', next: null },
-  'S-02': { cat: 's', title: '도움 전화 연결', sub: '코치와 바로 통화', body: ['전화 연결: 1588-0000 (데모 번호)', '도움 전화는 사람 코치에게, 학습 도우미(M-09)는 앱 안에서 바로 물어볼 때 사용해요.'], actions: [{ label: '전화 걸기 (데모)', to: null, handler: 'mockCall' }] },
+  'S-02': { cat: 's', title: '도움', sub: '전화 상담 또는 질문방', body: ['필요한 방법을 골라주세요.', '전화 연결: 1588-0000 (데모 번호)'], actions: [{ label: '전화 걸기 (데모)', to: null, handler: 'mockCall' }, { label: '질문방 가기', to: 'M-10' }] },
   'S-03': { cat: 's', title: '알림함', sub: '일정 · 복습 · 답변 알림', custom: 'renderS03' }
 };
