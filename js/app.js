@@ -13,6 +13,10 @@ const ICON_PATHS = {
   bell: '<path d="M18 16V11a6 6 0 0 0-12 0v5l-2 3h16l-2-3z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  google: '<path d="M21 12.2c0-.7-.1-1.4-.2-2H12v4h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3A9 9 0 0 0 21 12.2z"/><path d="M12 21a8.6 8.6 0 0 0 6-2.2l-3-2.3a5.4 5.4 0 0 1-8-2.8H4v2.4A9 9 0 0 0 12 21z"/><path d="M7 13.7a5.4 5.4 0 0 1 0-3.4V8H4a9 9 0 0 0 0 8z"/><path d="M12 7.1A4.9 4.9 0 0 1 15.5 8.4l2.6-2.6A8.6 8.6 0 0 0 12 3a9 9 0 0 0-8 5l3 2.4a5.4 5.4 0 0 1 5-3.3z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
   star: '<path d="M12 3 14.5 9 21 9.8 16 14 17.5 21 12 17.3 6.5 21 8 14 3 9.8 9.5 9z"/>',
   award: '<circle cx="12" cy="8" r="5"/><path d="M9 12 7 21l5-3 5 3-2-9"/>',
   pin: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>'
@@ -58,10 +62,14 @@ function saveState() { localStorage.setItem('dlc_state', JSON.stringify(APP.stat
 function resetDemo() { localStorage.removeItem('dlc_state'); location.reload(); }
 function logout() {
   localStorage.removeItem('dlc_state');
+  if (typeof fbAuth !== 'undefined' && fbAuth.currentUser) {
+    fbAuth.signOut();
+    return;
+  }
   APP.state = defaultState();
   APP.history = [];
   applyFontScale();
-  CURRENT = 'A-02';
+  CURRENT = 'A-01';
   render();
   toast('로그아웃했어요');
 }
@@ -114,13 +122,15 @@ function buildNavbar() {
   const n = APP.state.notifications.length;
   const bar = el(`<div class="navbar">
     <button id="nvHome"><span class="ic">${icon('home')}</span>홈</button>
-    <button id="nvFont"><span class="ic" style="font-weight:700">가</span>글씨크기</button>
+    <button id="nvClass"><span class="ic">${icon('book')}</span>내수업</button>
+    <button id="nvQA"><span class="ic">${icon('chat')}</span>질문방</button>
     <button id="nvCall"><span class="ic">${icon('phone')}</span>도움전화</button>
     <button id="nvNotif" class="${n ? 'notif-dot' : ''}" data-count="${n}"><span class="ic">${icon('bell')}</span>알림함</button>
     <button id="nvMy"><span class="ic">${icon('user')}</span>마이페이지</button>
   </div>`);
   $('#nvHome', bar).onclick = () => go('H-01');
-  $('#nvFont', bar).onclick = () => go('S-01');
+  $('#nvClass', bar).onclick = () => go('M-01');
+  $('#nvQA', bar).onclick = () => go('M-10');
   $('#nvCall', bar).onclick = () => go('S-02');
   $('#nvNotif', bar).onclick = () => go('S-03');
   $('#nvMy', bar).onclick = () => go('Y-01');
@@ -183,20 +193,52 @@ function activeClass() {
 }
 
 // ===== A: 가입 =====
-function renderA04(content) {
-  content.appendChild(el('<div class="sub">이름 · 출생연도 · 지역</div>'));
-  const wrap = el(`<div>
-    <label>이름</label><input id="fName" placeholder="예: 홍길동">
-    <label>출생연도</label><input id="fYear" type="number" placeholder="예: 1958">
-    <label>지역</label>
-    <select id="fRegion"><option value="">선택해 주세요</option>${REGIONS.map(r => `<option>${r}</option>`).join('')}</select>
-  </div>`);
-  content.appendChild(wrap);
-  const b = el('<button class="primary">다음</button>');
+function renderA02(content) {
+  content.appendChild(el('<p>구글 계정이나 이메일로 바로 시작할 수 있어요.</p>'));
+  const err = el('<p class="error" style="display:none"></p>');
+  const b1 = el(`<button class="primary"><span class="icon-inline">${icon('google', { size: 18 })}</span>구글 계정으로 시작하기</button>`);
+  b1.onclick = () => { if (typeof signInGoogle === 'function') signInGoogle(err); };
+  content.appendChild(b1);
+
+  content.appendChild(el('<div class="sub" style="margin:18px 0 8px">또는 이메일로</div>'));
+  const email = el('<input type="email" placeholder="이메일">');
+  const pw = el('<input type="password" placeholder="비밀번호 (6자 이상)">');
+  content.append(email, pw);
+  const b2 = el(`<button><span class="icon-inline">${icon('mail', { size: 18 })}</span>이메일로 계속하기</button>`);
+  b2.onclick = () => { if (typeof signInEmail === 'function') signInEmail(email.value, pw.value, err); };
+  content.appendChild(b2);
+  content.appendChild(err);
+}
+
+function renderA03(content) {
+  const p = APP.state.profile || {};
+  content.appendChild(el('<label>이름</label>'));
+  const name = el(`<input placeholder="예: 홍길동" value="${p.name || ''}">`);
+  content.appendChild(name);
+  content.appendChild(el('<label>출생연도</label>'));
+  const year = el(`<input type="number" placeholder="예: 1958" value="${p.year || ''}">`);
+  content.appendChild(year);
+  content.appendChild(el('<label>지역</label>'));
+  const region = el(`<select>${REGIONS.map(r => `<option ${p.region === r ? 'selected' : ''}>${r}</option>`).join('')}</select>`);
+  content.appendChild(region);
+
+  content.appendChild(el('<label style="margin-top:14px">글씨 크기</label>'));
+  const row = el('<div class="row"></div>');
+  FONT_LABELS.forEach((label, idx) => {
+    const b = el(`<button class="${APP.state.fontStep === idx ? 'primary' : ''}">${label}</button>`);
+    b.onclick = () => { APP.state.fontStep = idx; applyFontScale(); row.querySelectorAll('button').forEach((bb, i) => bb.classList.toggle('primary', i === idx)); };
+    row.appendChild(b);
+  });
+  content.appendChild(row);
+
+  const b = el('<button class="primary" style="margin-top:18px">시작하기</button>');
   b.onclick = () => {
-    APP.state.profile = { name: $('#fName', wrap).value || '회원님', year: $('#fYear', wrap).value, region: $('#fRegion', wrap).value };
+    APP.state.profile = { name: name.value || '회원님', year: year.value, region: region.value };
+    pushNotif('수업 알림을 받아볼게요.');
     saveState();
-    go('A-05');
+    APP.history = [];
+    CURRENT = 'H-01';
+    render();
   };
   content.appendChild(b);
 }
@@ -235,41 +277,52 @@ function renderH01(content) {
 
 // ===== B: 수강신청 =====
 function renderB01(content) {
-  content.appendChild(el('<div class="sub">소그룹 · 1:1 카드 2장</div>'));
+  content.appendChild(el('<div class="sub">과정을 고르고, 배우고 싶은 것을 체크해 주세요</div>'));
+  let order = APP.state.order && APP.state.order.mode === 'self' ? APP.state.order : null;
+
   COURSES.forEach(c => {
-    const card = el(`<div class="card"><h3>${c.name}</h3><p>${c.desc}</p><strong>${c.priceLabel}</strong></div>`);
-    const b = el('<button class="primary">자세히 보기</button>');
-    b.onclick = () => { APP.state.order = { courseId: c.id, topics: [], mode: 'self' }; saveState(); go('B-02'); };
-    card.appendChild(b);
+    const selected = order && order.courseId === c.id;
+    const card = el(`<div class="card ${selected ? 'sel' : ''}"><h3>${c.name}</h3><p>${c.desc}</p><p class="sub" style="margin:6px 0">${c.review}</p><strong>${c.priceLabel}</strong></div>`);
+    const topicsBox = el('<div style="margin-top:10px"></div>');
+    const nextBtn = el('<button class="primary" style="margin-top:12px">다음: 일정·장소 선택</button>');
+
+    function draw() {
+      topicsBox.innerHTML = '';
+      topicsBox.style.display = selected ? 'block' : 'none';
+      nextBtn.style.display = selected ? 'block' : 'none';
+      if (!selected) return;
+      const chosen = new Set(order.topics || []);
+      (c.topics || []).forEach(t => {
+        const chip = el(`<span class="chip ${chosen.has(t) ? 'on' : ''}">${t}</span>`);
+        chip.onclick = () => { chosen.has(t) ? chosen.delete(t) : chosen.add(t); order.topics = [...chosen]; saveState(); draw(); };
+        topicsBox.appendChild(chip);
+      });
+    }
+    card.appendChild(topicsBox);
+    card.appendChild(nextBtn);
+    draw();
+
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.chip') || e.target === nextBtn) return;
+      APP.state.order = order = { courseId: c.id, topics: [], mode: 'self' };
+      saveState();
+      render();
+    });
+    nextBtn.onclick = () => go('B-04');
     content.appendChild(card);
   });
-}
-function renderB02(content) {
-  const c = COURSES.find(x => x.id === (APP.state.order && APP.state.order.courseId)) || COURSES[0];
-  content.appendChild(el(`<div><h3>${c.name}</h3><p>${c.desc}</p><p>${c.review}</p><p><strong>${c.priceLabel}</strong></p></div>`));
-  const b = el('<button class="primary">배우고 싶은 것 고르기</button>');
-  b.onclick = () => go('B-03');
-  content.appendChild(b);
-}
-function renderB03(content) {
-  const order = APP.state.order;
-  const course = COURSES.find(c => c.id === order.courseId);
-  const chosen = new Set(order.topics || []);
-  const wrap = el('<div></div>');
-  (course.topics || []).forEach(t => {
-    const chip = el(`<span class="chip ${chosen.has(t) ? 'on' : ''}">${t}</span>`);
-    chip.onclick = () => { chosen.has(t) ? chosen.delete(t) : chosen.add(t); chip.classList.toggle('on'); order.topics = [...chosen]; saveState(); };
-    wrap.appendChild(chip);
-  });
-  content.appendChild(wrap);
-  const b = el('<button class="primary" style="margin-top:16px">다음: 일정·장소 선택</button>');
-  b.onclick = () => go('B-04');
-  content.appendChild(b);
 }
 
 let MAP = null, MAP_MARKERS = [];
 function renderB04(content) {
   const order = APP.state.order;
+  const course = COURSES.find(c => c.id === order.courseId);
+  if (course) {
+    content.appendChild(el(`<div class="card">
+      <p><strong>${course.name}</strong> · ${course.priceLabel}</p>
+      ${order.topics && order.topics.length ? `<p class="sub">배우고 싶은 것: ${order.topics.join(', ')}</p>` : ''}
+    </div>`));
+  }
   content.appendChild(el('<p>가까운 주민센터·노인복지관을 찾아 일정을 골라보세요.</p>'));
   const ctrl = el(`<div class="row">
     <button id="btnGeo">내 위치로 찾기</button>
@@ -365,26 +418,11 @@ function renderB04(content) {
     order.slot = picked.slot;
     saveState();
     if (order.mode === 'gift') { finalizeOrder(); go('G-08'); }
-    else go('B-05');
+    else go('P-01');
   };
 
   renderList();
   renderSlots();
-}
-
-function renderB05(content) {
-  const o = APP.state.order;
-  const c = COURSES.find(x => x.id === o.courseId);
-  const inst = INSTITUTIONS.find(i => i.id === o.institutionId);
-  content.appendChild(el(`<div class="card">
-    <p><strong>과정</strong>: ${c.name} (${c.priceLabel})</p>
-    <p><strong>배우고 싶은 것</strong>: ${(o.topics || []).join(', ') || '전체'}</p>
-    <p><strong>장소</strong>: ${inst ? inst.name : '-'}</p>
-    <p><strong>일정</strong>: ${o.slot || '-'}</p>
-  </div>`));
-  const b1 = el('<button class="primary">결제하러 가기</button>'); b1.onclick = () => go('P-01');
-  const b2 = el('<button>수정하기</button>'); b2.onclick = () => go('B-01');
-  content.append(b1, b2);
 }
 
 // ===== P: 결제 =====
@@ -392,10 +430,10 @@ function renderP01(content) {
   const o = APP.state.order;
   const c = COURSES.find(x => x.id === o.courseId);
   content.appendChild(el(`<p>결제 금액: <strong>${c.priceLabel}</strong></p>`));
-  const b1 = el('<button class="primary">간편결제로 계속하기</button>'); b1.onclick = () => go('P-02');
-  const b2 = el('<button>카드로 계속하기</button>'); b2.onclick = () => go('P-02');
-  const b3 = el('<button>자녀에게 결제 요청하기</button>'); b3.onclick = () => go('P-04');
-  content.append(b1, b2, b3);
+  const b1 = el('<button class="primary">결제하기 (데모)</button>');
+  b1.onclick = () => { finalizeOrder(); go('P-03'); };
+  const b2 = el('<button>자녀에게 결제 요청하기</button>'); b2.onclick = () => go('P-04');
+  content.append(b1, b2);
 }
 function renderP03(content) {
   const latest = APP.state.myClasses[APP.state.myClasses.length - 1];
@@ -412,35 +450,36 @@ function renderP03(content) {
 function renderG01(content) {
   APP.state.giftDraft = APP.state.giftDraft || {};
   const d = APP.state.giftDraft;
+
   content.appendChild(el('<label>받는 분 이름</label>'));
   const name = el(`<input placeholder="예: 홍길동" value="${d.name || ''}">`);
   content.appendChild(name);
   content.appendChild(el('<label>받는 분 휴대폰 번호</label>'));
   const phone = el(`<input placeholder="010-0000-0000" value="${d.phone || ''}">`);
   content.appendChild(phone);
-  const b = el('<button class="primary">다음</button>');
-  b.onclick = () => { d.name = name.value; d.phone = phone.value; saveState(); go('G-02'); };
-  content.appendChild(b);
-}
-function renderG02(content) {
-  const d = APP.state.giftDraft;
+
+  content.appendChild(el('<label style="margin-top:14px">선물할 과정</label>'));
+  const courseRow = el('<div></div>');
   COURSES.forEach(c => {
-    const card = el(`<div class="card"><h3>${c.name}</h3><p>${c.priceLabel}</p></div>`);
-    const b = el('<button class="primary">이 과정 선물하기</button>');
-    b.onclick = () => { d.courseId = c.id; saveState(); go('G-03'); };
-    card.appendChild(b);
-    content.appendChild(card);
+    const chip = el(`<span class="chip ${d.courseId === c.id ? 'on' : ''}">${c.name} · ${c.priceLabel}</span>`);
+    chip.onclick = () => { d.courseId = c.id; courseRow.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); chip.classList.add('on'); };
+    courseRow.appendChild(chip);
   });
-}
-function renderG03(content) {
-  const d = APP.state.giftDraft;
-  content.appendChild(el('<label>응원 메시지</label>'));
+  content.appendChild(courseRow);
+
+  content.appendChild(el('<label style="margin-top:14px">응원 메시지</label>'));
   const msg = el(`<textarea placeholder="엄마, 같이 배워봐요!">${d.message || ''}</textarea>`);
   content.appendChild(msg);
   const chk = el(`<label><input type="checkbox" style="width:auto;display:inline-block;margin-right:8px" ${d.notify ? 'checked' : ''}> 진행·수료 소식 받기</label>`);
   content.appendChild(chk);
-  const b = el('<button class="primary">다음</button>');
-  b.onclick = () => { d.message = msg.value; d.notify = $('input', chk).checked; saveState(); go('G-04'); };
+
+  const b = el('<button class="primary" style="margin-top:14px">다음</button>');
+  b.onclick = () => {
+    if (!d.courseId) { toast('선물할 과정을 선택해 주세요'); return; }
+    d.name = name.value; d.phone = phone.value; d.message = msg.value; d.notify = $('input', chk).checked;
+    saveState();
+    go('G-04');
+  };
   content.appendChild(b);
 }
 function renderG04(content) {
@@ -651,7 +690,7 @@ function renderR04(content) {
 function renderY01(content) {
   const name = (APP.state.profile && APP.state.profile.name) || '회원';
   content.appendChild(el(`<p>${name}님</p>`));
-  [['내 신청 내역', 'Y-02'], ['내 기록 보관', 'Y-06']].forEach(([label, to]) => {
+  [['내 신청 내역', 'Y-02'], ['내 기록 보관', 'Y-06'], ['글씨 크기 설정', 'S-01']].forEach(([label, to]) => {
     const b = el(`<button>${label}</button>`); b.onclick = () => go(to);
     content.appendChild(b);
   });
@@ -700,9 +739,13 @@ function renderS03(content) {
 }
 
 // ===== 부팅 =====
+// 로그인 상태에 따른 초기 화면 전환은 js/auth.js의 onAuthStateChanged가 담당합니다.
+// 파이어베이스 스크립트가 로드되지 않았을 때만 이 fallback이 로컬 상태로 부팅합니다.
 function boot() {
   applyFontScale();
   CURRENT = APP.state.profile ? 'H-01' : 'A-01';
   render();
 }
-document.addEventListener('DOMContentLoaded', boot);
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof firebase === 'undefined') boot();
+});

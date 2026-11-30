@@ -1,30 +1,22 @@
-// 디지털생활코칭앱_정보구조도_v3 의 48개 화면 코드를 그대로 사용합니다.
+// 디지털생활코칭앱 화면 코드.
 // cat: a(가입) h(홈) b(수강신청) p(결제) g(선물) m1(현장수업) m2(복습학습) r(수료) y(마이페이지) s(상시기능)
+// 어르신들이 "넘겨야 할 페이지가 너무 많다"는 피드백을 반영해 가입(A)·수강신청(B)·선물하기(G) 흐름을 합쳤습니다.
 const SCREENS = {
-  'A-01': { cat: 'a', title: '첫 실행 · 소개', sub: '큰 글씨 안내 · 소개 3장', body: ['스마트폰, 키오스크, 모바일뱅킹을 천천히 익혀요.', '대학생 코치가 직접, 될 때까지 도와드려요.'], actions: [{ label: '다음', to: 'A-02', primary: true }] },
-  'A-02': { cat: 'a', title: '로그인 방식', sub: '카카오 · 전화번호 인증', body: ['간편한 방법으로 시작해 주세요. (데모에서는 실제 인증 없이 진행돼요)'], actions: [{ label: '카카오 계정으로 시작', to: 'A-03', primary: true, handler: 'mockLogin' }, { label: '전화번호로 인증', to: 'A-03', handler: 'mockLogin' }] },
-  'A-03': { cat: 'a', title: '약관 동의', sub: '전체 동의 버튼 1개', body: ['서비스 이용약관과 개인정보 처리방침에 모두 동의합니다.'], actions: [{ label: '전체 동의하고 계속하기', to: 'A-04', primary: true }] },
-  'A-04': { cat: 'a', title: '기본 정보 입력', sub: '이름 · 출생연도 · 지역', custom: 'renderA04' },
-  'A-05': { cat: 'a', title: '글씨 크기 정하기', sub: '미리 보고 크기 선택', custom: 'renderFontPicker', next: 'A-06' },
-  'A-06': { cat: 'a', title: '알림 허용 안내', sub: '수업 알림 받기 허용', body: ['수업 일정, 복습 카드 알림을 받아보시겠어요?'], actions: [{ label: '알림 허용하기', to: 'H-01', primary: true, handler: 'allowNotif' }, { label: '나중에 할게요', to: 'H-01' }] },
+  'A-01': { cat: 'a', title: '디지털 생활 코칭', sub: '큰 글씨 안내 · 소개', body: ['스마트폰, 키오스크, 모바일뱅킹을 천천히 익혀요.', '대학생 코치가 직접, 될 때까지 도와드려요.'], actions: [{ label: '시작하기', to: 'A-02', primary: true }] },
+  'A-02': { cat: 'a', title: '로그인', sub: '계정으로 시작해 주세요', custom: 'renderA02' },
+  'A-03': { cat: 'a', title: '기본 정보', sub: '이름 · 출생연도 · 지역 · 글씨 크기', custom: 'renderA03' },
 
   'H-01': { cat: 'h', title: '홈', custom: 'renderH01' },
 
-  'B-01': { cat: 'b', title: '과정 목록', sub: '소그룹 · 1:1 카드 2장', custom: 'renderB01' },
-  'B-02': { cat: 'b', title: '과정 상세', sub: '내용 · 후기 · 가격', custom: 'renderB02' },
-  'B-03': { cat: 'b', title: '배우고 싶은 것', sub: '키오스크 · 앱 · 뱅킹 · AI', custom: 'renderB03' },
+  'B-01': { cat: 'b', title: '과정 선택', sub: '소그룹 · 1:1 · 배우고 싶은 것', custom: 'renderB01' },
   'B-04': { cat: 'b', title: '일정 · 장소 선택', sub: '가까운 기관 · 요일 · 시간', custom: 'renderB04' },
-  'B-05': { cat: 'b', title: '신청 내용 확인', sub: '맞으면 결제 · 아니면 수정', custom: 'renderB05' },
 
-  'P-01': { cat: 'p', title: '결제 수단 선택', sub: '금액 · 간편 · 카드', custom: 'renderP01' },
-  'P-02': { cat: 'p', title: '승인 · 인증', sub: '지문 · 비밀번호 · 문자 인증', body: ['본인 확인을 진행합니다. (데모 인증)'], actions: [{ label: '인증하기 (성공)', to: 'P-03', primary: true, handler: 'completeOrder' }, { label: '인증 실패 상황 보기', to: 'P-05' }] },
+  'P-01': { cat: 'p', title: '결제', sub: '금액 확인 · 결제 수단', custom: 'renderP01' },
   'P-03': { cat: 'p', title: '결제 완료', sub: '영수증 · 알림 → M-02', custom: 'renderP03' },
   'P-04': { cat: 'p', title: '자녀에게 결제 요청', sub: '카톡 링크 · 자녀가 결제', body: ['결제 요청 링크를 자녀 휴대폰으로 보냈어요. (데모)'], actions: [{ label: '자녀 결제 완료로 표시 (데모)', to: 'P-03', primary: true, handler: 'completeOrder' }, { label: '결제 수단 다시 고르기', to: 'P-01' }] },
   'P-05': { cat: 'p', title: '결제 실패 안내', sub: '쉬운 말 · P-01로 돌아감', body: ['카드 한도를 확인해 주세요. 다시 시도해 볼게요.'], actions: [{ label: '다시 시도하기', to: 'P-01', primary: true }] },
 
-  'G-01': { cat: 'g', title: '받는 분 정보', sub: '이름 · 휴대폰 번호', custom: 'renderG01' },
-  'G-02': { cat: 'g', title: '선물 과정 선택', sub: '소그룹 8만 · 1:1 16만', custom: 'renderG02' },
-  'G-03': { cat: 'g', title: '선물 카드 쓰기', sub: '응원 메시지 · 소식(선택)', custom: 'renderG03' },
+  'G-01': { cat: 'g', title: '선물하기', sub: '받는 분 · 과정 · 응원 메시지', custom: 'renderG01' },
   'G-04': { cat: 'g', title: '선물권 보내기', sub: '결제 후 카톡 발송', custom: 'renderG04' },
   'G-05': { cat: 'g', title: '보낸 선물 내역', sub: '진행 단계만 표시', custom: 'renderG05' },
   'G-06': { cat: 'g', title: '받은 선물함', sub: '선물권 · 유효기간', custom: 'renderG06' },
